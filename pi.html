@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #d8d8d8; background: #2d2d2d; padding: 12px; font-size: 12px; margin: 0; }
+    label { display: block; margin-bottom: 6px; font-weight: 600; color: #b8b8b8; }
+    .row { display: flex; gap: 6px; align-items: center; }
+    select { flex: 1; padding: 6px 8px; background: #1e1e1e; color: #fff; border: 1px solid #4a4a4a; border-radius: 4px; font-size: 12px; outline: none; }
+    select:focus { border-color: #00d2ff; }
+    button { padding: 6px 10px; background: #3a3a3a; color: #fff; border: 1px solid #4a4a4a; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    button:hover { background: #4a4a4a; }
+    .hint { margin-top: 8px; font-size: 11px; color: #888; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <label for="windowSelect">Mirror Target (App or Monitor):</label>
+  <div class="row">
+    <select id="windowSelect">
+      <option value="">Primary Monitor (Full Screen)</option>
+    </select>
+    <button id="refreshBtn" title="Refresh open windows">↻</button>
+  </div>
+  <div class="hint">
+    • <b>Tap:</b> Zoom in &nbsp;|&nbsp; <b>Tap again:</b> Left click<br>
+    • <b>Hold 0.4s:</b> Right-click &nbsp;|&nbsp; <b>Hold 1.2s:</b> Cancel/Zoom out
+  </div>
+
+  <script>
+    let websocket = null;
+    let uuid = null;
+    let savedTarget = "";
+
+    function requestWindowList() {
+      if (websocket && websocket.readyState === 1) {
+        websocket.send(JSON.stringify({
+          event: "sendToPlugin",
+          action: "com.k64games.windowmirror.tile",
+          context: uuid,
+          payload: { command: "getWindows" }
+        }));
+      }
+    }
+
+    function connectElgatoStreamDeckSocket(inPort, inPluginUUID, inRegisterEvent, inInfo, inActionInfo) {
+      uuid = inPluginUUID;
+      const actionInfo = JSON.parse(inActionInfo);
+      savedTarget = (actionInfo.payload.settings && actionInfo.payload.settings.target) || "";
+
+      websocket = new WebSocket("ws://127.0.0.1:" + inPort);
+      websocket.onopen = () => {
+        websocket.send(JSON.stringify({ event: inRegisterEvent, uuid: uuid }));
+        websocket.send(JSON.stringify({ event: "getGlobalSettings", context: uuid }));
+        requestWindowList();
+      };
+
+      websocket.onmessage = (evt) => {
+        const msg = JSON.parse(evt.data);
+        if (msg.event === "didReceiveGlobalSettings") {
+          savedTarget = (msg.payload.settings && msg.payload.settings.target) || "";
+          document.getElementById("windowSelect").value = savedTarget;
+        }
+        if (msg.event === "sendToPropertyInspector" && msg.payload && msg.payload.windows) {
+          const select = document.getElementById("windowSelect");
+          select.innerHTML = "";
+          msg.payload.windows.forEach(item => {
+            const opt = document.createElement("option");
+            opt.value = item.value;
+            opt.textContent = item.label;
+            select.appendChild(opt);
+          });
+          select.value = savedTarget;
+          if (select.value !== savedTarget && savedTarget !== "") {
+            const fallbackOpt = document.createElement("option");
+            fallbackOpt.value = savedTarget;
+            fallbackOpt.textContent = savedTarget + " (Not currently open)";
+            select.appendChild(fallbackOpt);
+            select.value = savedTarget;
+          }
+        }
+      };
+    }
+
+    document.getElementById("windowSelect").addEventListener("change", (e) => {
+      savedTarget = e.target.value;
+      if (websocket && websocket.readyState === 1) {
+        websocket.send(JSON.stringify({
+          event: "setGlobalSettings",
+          context: uuid,
+          payload: { target: savedTarget }
+        }));
+      }
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", requestWindowList);
+  </script>
+</body>
+</html>

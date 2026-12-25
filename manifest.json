@@ -1,0 +1,36 @@
+{
+  "UUID": "com.k64games.windowmirror",
+  "Name": "Window Mirror",
+  "Version": "1.0.0.0",
+  "Author": "K64 Games",
+  "Description": "Free live window mirror with cursor and multi-level zoom touch-to-click.",
+  "Category": "Window Mirror",
+  "CategoryIcon": "categoryIcon",
+  "Icon": "icon",
+  "CodePath": "plugin.exe",
+  "SDKVersion": 3,
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Actions": [
+    {
+      "Name": "Mirror Tile",
+      "UUID": "com.k64games.windowmirror.tile",
+      "Icon": "icon",
+      "Tooltip": "Place on any grid of keys to mirror a window and click it",
+      "States": [
+        {
+          "Image": "icon",
+          "TitleAlignment": "bottom"
+        }
+      ],
+      "PropertyInspectorPath": "pi.html"
+    }
+  ]
+}
